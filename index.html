@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Coca‑Cola — Concepto demo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,600;0,9..40,700;1,9..40,400&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --coke-red: #f40009;
+      --coke-red-glow: rgba(244, 0, 9, 0.55);
+      --ink: #0a0a0a;
+      --paper: #f8f5f2;
+      --muted: rgba(248, 245, 242, 0.72);
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html {
+      scroll-behavior: auto;
+      background: var(--ink);
+    }
+    body {
+      font-family: "DM Sans", system-ui, sans-serif;
+      color: var(--paper);
+      background: var(--ink);
+      overflow-x: hidden;
+    }
+    img { display: block; max-width: 100%; height: auto; }
+    a { color: inherit; text-decoration: none; }
+
+    /* ——— Loader ——— */
+    .loader {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--ink);
+      pointer-events: all;
+    }
+    .loader__inner {
+      text-align: center;
+    }
+    .loader__mark {
+      font-family: "Bebas Neue", sans-serif;
+      font-size: clamp(3rem, 12vw, 7rem);
+      letter-spacing: 0.02em;
+      color: var(--coke-red);
+      text-shadow: 0 0 40px var(--coke-red-glow);
+    }
+    .loader__bar {
+      width: min(280px, 70vw);
+      height: 3px;
+      margin: 1.5rem auto 0;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .loader__bar span {
+      display: block;
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--coke-red), #ff6b6b);
+      border-radius: 2px;
+    }
+
+    /* ——— Cursor glow ——— */
+    .cursor-glow {
+      position: fixed;
+      width: 380px;
+      height: 380px;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 5;
+      background: radial-gradient(circle, rgba(244, 0, 9, 0.14) 0%, transparent 65%);
+      transform: translate(-50%, -50%);
+      mix-blend-mode: screen;
+      opacity: 0;
+      will-change: transform, opacity;
+    }
+
+    /* ——— Nav ——— */
+    .nav {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1.25rem clamp(1rem, 4vw, 3rem);
+      mix-blend-mode: difference;
+    }
+    .nav__logo {
+      font-family: "Bebas Neue", sans-serif;
+      font-size: 1.5rem;
+      letter-spacing: 0.08em;
+    }
+    .nav__links {
+      display: flex;
+      gap: 1.75rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+    }
+    .nav__links a {
+      position: relative;
+      padding-bottom: 2px;
+    }
+    .nav__links a::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      width: 100%;
+      height: 1px;
+      background: currentColor;
+      transform: scaleX(0);
+      transform-origin: right;
+      transition: transform 0.45s var(--ease-out);
+    }
+    .nav__links a:hover::after {
+      transform: scaleX(1);
+      transform-origin: left;
+    }
+
+    /* ——— Hero ——— */
+    .hero {
+      position: relative;
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: grid;
+      align-items: center;
+      padding: clamp(5.5rem, 12vw, 8rem) clamp(1rem, 4vw, 3rem) clamp(2rem, 5vw, 3rem);
+    }
+    .hero__bg-wrap {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+    }
+    .hero__bg {
+      position: absolute;
+      inset: -8%;
+      width: 116%;
+      height: 116%;
+      object-fit: cover;
+      filter: brightness(0.72) contrast(1.08);
+      will-change: transform;
+    }
+    .hero__veil {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        180deg,
+        rgba(10, 10, 10, 0.15) 0%,
+        rgba(10, 10, 10, 0.55) 45%,
+        rgba(10, 10, 10, 0.92) 100%
+      );
+      pointer-events: none;
+    }
+    .hero__grid {
+      position: absolute;
+      inset: 0;
+      opacity: 0.06;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.35) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.35) 1px, transparent 1px);
+      background-size: 56px 56px;
+      pointer-events: none;
+    }
+    .hero__content {
+      position: relative;
+      z-index: 10;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1.5rem;
+      max-width: 1200px;
+      margin: 0 auto;
+      width: 100%;
+    }
+    @media (min-width: 900px) {
+      .hero__content {
+        grid-template-columns: 1.1fr 0.9fr;
+        align-items: center;
+        gap: clamp(1rem, 3vw, 2.5rem);
+      }
+    }
+    .hero__copy {
+      padding-bottom: 1rem;
+    }
+    .hero__eyebrow {
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.35em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 1rem;
+      overflow: hidden;
+    }
+    .hero__eyebrow span {
+      display: inline-block;
+    }
+    .hero__title {
+      font-family: "Bebas Neue", sans-serif;
+      font-size: clamp(3.5rem, 11vw, 7.5rem);
+      line-height: 0.92;
+      letter-spacing: 0.02em;
+      margin-bottom: 1rem;
+    }
+    @media (min-width: 900px) {
+      .hero__title {
+        white-space: nowrap;
+      }
+    }
+    .hero__title .char {
+      display: inline-block;
+      transform-origin: 50% 90%;
+    }
+    .hero__sub {
+      font-size: clamp(1rem, 2.4vw, 1.25rem);
+      max-width: 38ch;
+      line-height: 1.55;
+      color: var(--muted);
+      margin-bottom: 2rem;
+    }
+    .hero__cta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.95rem 1.75rem;
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+      transition: transform 0.35s var(--ease-out), box-shadow 0.35s var(--ease-out);
+    }
+    .btn--primary {
+      background: var(--coke-red);
+      color: #fff;
+      box-shadow: 0 12px 40px rgba(244, 0, 9, 0.35);
+    }
+    .btn--primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 18px 50px rgba(244, 0, 9, 0.45);
+    }
+    .btn--ghost {
+      background: transparent;
+      color: var(--paper);
+      border: 1px solid rgba(248, 245, 242, 0.35);
+    }
+    .btn--ghost:hover {
+      transform: translateY(-2px);
+      border-color: rgba(248, 245, 242, 0.8);
+    }
+
+    /* Same vertical space as the ring so 50%/50% on the ring = flex center */
+    .hero__bottle-wrap {
+      --ring-size: min(340px, 85vw);
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      width: 100%;
+      min-height: min(var(--ring-size), 72vh);
+      max-height: min(78vh, 720px);
+      margin: 0 auto;
+      transform: translateY(-2vh);
+    }
+    @media (min-width: 900px) {
+      .hero__bottle-wrap {
+        justify-content: flex-end;
+        align-items: center;
+        transform: translateY(-3vh);
+      }
+    }
+    .hero__bottle-float {
+      position: relative;
+      z-index: 12;
+      display: flex;
+      justify-content: up;
+      align-items: center;
+      width: min(280px, 58vw);
+      max-height: min(62vh, 560px);
+      will-change: transform;
+    }
+    /* Offsets bottom-heavy PNG so the can sits on the circle’s vertical center */
+    .hero__bottle-visual {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform: translateY(-18%);
+    }
+    @media (min-width: 900px) {
+      .hero__bottle-visual {
+        transform: translateY(-22%);
+      }
+    }
+    .hero__bottle {
+      position: relative;
+      display: block;
+      width: auto;
+      max-width: 100%;
+      height: auto;
+      max-height: min(62vh, 520px);
+      object-fit: contain;
+      object-position: 50% 42%;
+      filter: drop-shadow(0 40px 80px rgba(0, 0, 0, 0.65));
+      will-change: transform;
+    }
+    .hero__ring {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: var(--ring-size, min(340px, 85vw));
+      height: var(--ring-size, min(340px, 85vw));
+      margin-left: calc(var(--ring-size, min(340px, 85vw)) / -2);
+      margin-top: calc(var(--ring-size, min(340px, 85vw)) / -2);
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      z-index: 11;
+      pointer-events: none;
+    }
+    .hero__spark {
+      position: absolute;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 0 18px rgba(255, 255, 255, 0.9);
+      opacity: 0;
+      z-index: 13;
+      pointer-events: none;
+    }
+
+    /* ——— Marquee ——— */
+    .marquee {
+      position: relative;
+      z-index: 20;
+      padding: 1.25rem 0;
+      background: var(--coke-red);
+      overflow: hidden;
+    }
+    .marquee__track {
+      display: flex;
+      width: max-content;
+      gap: 3rem;
+      will-change: transform;
+    }
+    .marquee__group {
+      display: flex;
+      gap: 3rem;
+      font-family: "Bebas Neue", sans-serif;
+      font-size: clamp(1.5rem, 4vw, 2.25rem);
+      letter-spacing: 0.12em;
+      white-space: nowrap;
+      color: #fff;
+    }
+    .marquee__dot {
+      opacity: 0.5;
+    }
+
+    /* ——— Section: Zero ——— */
+    .section-zero {
+      position: relative;
+      padding: clamp(4rem, 12vw, 8rem) clamp(1rem, 4vw, 3rem);
+      display: grid;
+      gap: 2.5rem;
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+    @media (min-width: 960px) {
+      .section-zero {
+        grid-template-columns: 1fr 1fr;
+        align-items: center;
+        gap: 4rem;
+      }
+    }
+    .zero__visual {
+      position: relative;
+      border-radius: 1.25rem;
+      overflow: hidden;
+      aspect-ratio: 4/5;
+      max-height: 640px;
+      background: #050505;
+    }
+    .zero__visual img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform-origin: 50% 50%;
+    }
+    .zero__shine {
+      position: absolute;
+      inset: -20%;
+      background: linear-gradient(
+        115deg,
+        transparent 40%,
+        rgba(255, 255, 255, 0.12) 50%,
+        transparent 60%
+      );
+      transform: translateX(-100%) rotate(8deg);
+      pointer-events: none;
+    }
+    .zero__copy h2 {
+      font-family: "Bebas Neue", sans-serif;
+      font-size: clamp(2.75rem, 7vw, 5rem);
+      line-height: 0.95;
+      margin-bottom: 1.25rem;
+    }
+    .zero__copy p {
+      color: var(--muted);
+      font-size: 1.05rem;
+      line-height: 1.65;
+      max-width: 46ch;
+      margin-bottom: 1.5rem;
+    }
+    .zero__stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1rem;
+      margin-top: 2rem;
+      padding-top: 2rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .zero__stat strong {
+      display: block;
+      font-family: "Bebas Neue", sans-serif;
+      font-size: clamp(2rem, 5vw, 3rem);
+      color: var(--coke-red);
+      line-height: 1;
+    }
+    .zero__stat span {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--muted);
+    }
+
+    /* ——— Features ——— */
+    .section-features {
+      padding: clamp(3rem, 8vw, 5rem) clamp(1rem, 4vw, 3rem) 5rem;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    .section-features__head {
+      text-align: center;
+      margin-bottom: 3rem;
+    }
+    .section-features__head h2 {
+      font-family: "Bebas Neue", sans-serif;
+      font-size: clamp(2.5rem, 6vw, 4rem);
+      margin-bottom: 0.75rem;
+    }
+    .section-features__head p {
+      color: var(--muted);
+      max-width: 46ch;
+      margin: 0 auto;
+    }
+    .cards {
+      display: grid;
+      gap: 1.25rem;
+    }
+    @media (min-width: 720px) {
+      .cards { grid-template-columns: repeat(3, 1fr); }
+    }
+    .card {
+      position: relative;
+      padding: 1.75rem 1.5rem;
+      border-radius: 1rem;
+      background: linear-gradient(160deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02));
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(800px 200px at var(--mx, 50%) var(--my, 0%), rgba(244, 0, 9, 0.12), transparent 55%);
+      opacity: 0;
+      transition: opacity 0.4s ease;
+      pointer-events: none;
+    }
+    .card:hover::before { opacity: 1; }
+    .card__icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: rgba(244, 0, 9, 0.2);
+      margin-bottom: 1rem;
+      display: grid;
+      place-items: center;
+      font-size: 1.1rem;
+    }
+    .card h3 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin-bottom: 0.5rem;
+    }
+    .card p {
+      font-size: 0.92rem;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    /* ——— CTA band ——— */
+    .cta-band {
+      margin: 2rem clamp(1rem, 4vw, 3rem) 0;
+      padding: clamp(2.5rem, 6vw, 4rem);
+      border-radius: 1.25rem;
+      background: linear-gradient(135deg, #1a0505 0%, #2a0a0a 50%, #120303 100%);
+      border: 1px solid rgba(244, 0, 9, 0.25);
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .cta-band h2 {
+      font-family: "Bebas Neue", sans-serif;
+      font-size: clamp(2rem, 5vw, 3.5rem);
+      margin-bottom: 0.75rem;
+    }
+    .cta-band p {
+      color: var(--muted);
+      margin-bottom: 1.5rem;
+    }
+    .cta-band__glow {
+      position: absolute;
+      width: 60%;
+      height: 200%;
+      left: 20%;
+      top: -50%;
+      background: radial-gradient(circle, rgba(244, 0, 9, 0.15), transparent 60%);
+      pointer-events: none;
+    }
+
+    /* ——— Footer ——— */
+    footer {
+      padding: 3rem clamp(1rem, 4vw, 3rem);
+      text-align: center;
+      font-size: 0.78rem;
+      color: rgba(248, 245, 242, 0.45);
+      line-height: 1.6;
+    }
+    footer strong { color: rgba(248, 245, 242, 0.65); }
+
+    /* ——— Neon line decoration ——— */
+    .neon-line {
+      height: 2px;
+      width: 100%;
+      margin: 0 auto 2rem;
+      max-width: 200px;
+      background: linear-gradient(90deg, transparent, var(--coke-red), transparent);
+      box-shadow: 0 0 20px var(--coke-red-glow);
+      opacity: 0.85;
+    }
+
+    /* reduced motion */
+    @media (prefers-reduced-motion: reduce) {
+      .marquee__track { animation: none; }
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="cursor-glow" id="cursorGlow" aria-hidden="true"></div>
+
+  <div class="loader" id="loader" aria-live="polite">
+    <div class="loader__inner">
+      <div class="loader__mark">COCA‑COLA</div>
+      <div class="loader__bar"><span id="loaderBar"></span></div>
+    </div>
+  </div>
+
+  <header class="nav">
+    <div class="nav__logo">COCA‑COLA</div>
+    <nav class="nav__links" aria-label="Principal">
+      <a href="#producto">Producto</a>
+      <a href="#experiencia">Experiencia</a>
+      <a href="#cta">Contacto</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero" id="hero">
+      <div class="hero__bg-wrap">
+        <img class="hero__bg" src="images/cocafondo.jpg" alt="" width="1920" height="1080" decoding="async" />
+        <div class="hero__veil"></div>
+        <div class="hero__grid"></div>
+      </div>
+      <div class="hero__content">
+        <div class="hero__copy">
+          <p class="hero__eyebrow"><span>Desde 1886</span></p>
+          <h1 class="hero__title" id="heroTitle"></h1>
+          <p class="hero__sub">
+            Una experiencia visual de concepto: ritmo, contraste y sabor a momento compartido.
+            Demo no oficial con tus propios assets.
+          </p>
+          <div class="hero__cta">
+            <a class="btn btn--primary" href="#producto">Descubrir</a>
+            <a class="btn btn--ghost" href="#experiencia">Ver detalles</a>
+          </div>
+        </div>
+        <div class="hero__bottle-wrap">
+          <div class="hero__ring" id="heroRing"></div>
+          <div class="hero__bottle-float" id="bottleFloat">
+            <div class="hero__bottle-visual">
+              <img
+                class="hero__bottle"
+                id="heroBottle"
+                src="images/cocasinfondo.png"
+                alt="Botella Coca-Cola"
+                width="800"
+                height="1200"
+                decoding="async"
+              />
+            </div>
+          </div>
+          <span class="hero__spark" id="heroSpark" aria-hidden="true"></span>
+        </div>
+      </div>
+    </section>
+
+    <div class="marquee" aria-hidden="true">
+      <div class="marquee__track" id="marqueeTrack">
+        <div class="marquee__group">
+          <span>Taste the Feeling</span><span class="marquee__dot">✦</span>
+          <span>Real Magic</span><span class="marquee__dot">✦</span>
+          <span>Chill &amp; Refresh</span><span class="marquee__dot">✦</span>
+        </div>
+        <div class="marquee__group" aria-hidden="true">
+          <span>Taste the Feeling</span><span class="marquee__dot">✦</span>
+          <span>Real Magic</span><span class="marquee__dot">✦</span>
+          <span>Chill &amp; Refresh</span><span class="marquee__dot">✦</span>
+        </div>
+      </div>
+    </div>
+
+    <section class="section-zero" id="producto">
+      <div class="zero__visual" id="zeroVisual">
+        <img src="images/cocanegra.jpg" alt="Lata Coca-Cola Zero" width="900" height="1125" loading="lazy" decoding="async" />
+        <div class="zero__shine" id="zeroShine"></div>
+      </div>
+      <div class="zero__copy" id="zeroCopy">
+        <div class="neon-line"></div>
+        <h2>Zero azúcar.<br />Misma actitud.</h2>
+        <p>
+          Contraste total: negro profundo, rojo intenso y detalle en cada gota.
+          Ideal para storytelling de producto con scroll y profundidad.
+        </p>
+        <p>
+          Esta sección usa revelado por máscara, brillo barrido y contadores animados para dar sensación “premium”.
+        </p>
+        <div class="zero__stats">
+          <div class="zero__stat">
+            <strong id="stat1">0</strong>
+            <span>Años de legado</span>
+          </div>
+          <div class="zero__stat">
+            <strong id="stat2">0</strong>
+            <span>Países (demo)</span>
+          </div>
+          <div class="zero__stat">
+            <strong id="stat3">0</strong>
+            <span>Refresco</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-features" id="experiencia">
+      <div class="section-features__head">
+        <h2>Experiencia en capas</h2>
+        <p>GSAP coordina entrada, scroll y microinteracciones sin sacrificar rendimiento.</p>
+      </div>
+      <div class="cards">
+        <article class="card" data-card>
+          <div class="card__icon">◎</div>
+          <h3>ScrollTrigger</h3>
+          <p>Historias que avanzan con el scroll: pin, scrub y timelines enlazados.</p>
+        </article>
+        <article class="card" data-card>
+          <div class="card__icon">◇</div>
+          <h3>Parallax</h3>
+          <p>Profundidad en el fondo y la botella: sensación cinematográfica.</p>
+        </article>
+        <article class="card" data-card>
+          <div class="card__icon">✦</div>
+          <h3>Micro UI</h3>
+          <p>Hover con luz dinámica, marquee infinito y pulsos de atención.</p>
+        </article>
+      </div>
+
+      <div class="cta-band" id="cta">
+        <div class="cta-band__glow"></div>
+        <h2>¿Hacemos el siguiente movimiento?</h2>
+        <p>Esta landing es un concepto demo — sustituye textos, métricas y enlaces con tu briefing real.</p>
+        <button type="button" class="btn btn--primary" id="ctaPulse">Explorar más</button>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p><strong>Nota:</strong> Página de demostración no afiliada ni patrocinada por The Coca‑Cola Company.</p>
+    <p>Imágenes proporcionadas por el usuario · GSAP local · <span id="year"></span></p>
+  </footer>
+
+  <script src="vendor/gsap.min.js"></script>
+  <script src="vendor/ScrollTrigger.min.js"></script>
+  <script src="vendor/ScrollToPlugin.min.js"></script>
+  <script>
+    gsap.registerPlugin(ScrollTrigger, ScrollToPlugin);
+
+    var prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    /* ——— Title chars ——— */
+    var titleText = "Taste the Feeling";
+    var heroTitle = document.getElementById("heroTitle");
+    heroTitle.innerHTML = titleText.split("").map(function (c) {
+      return '<span class="char">' + (c === " " ? "&nbsp;" : c) + "</span>";
+    }).join("");
+
+    /* ——— Loader ——— */
+    var loader = document.getElementById("loader");
+    var loaderBar = document.getElementById("loaderBar");
+
+    var loadTl = gsap.timeline({
+      onComplete: function () {
+        gsap.set(loader, { pointerEvents: "none" });
+      }
+    });
+
+    loadTl.to(loaderBar, { width: "100%", duration: 1.1, ease: "power2.inOut" })
+      .to(".loader__mark", { y: -12, opacity: 0, duration: 0.35, ease: "power2.in" }, "-=0.2")
+      .to(loader, { opacity: 0, duration: 0.55, ease: "power2.out" });
+
+    /* ——— Hero intro ——— */
+    var heroChars = heroTitle.querySelectorAll(".char");
+    var bottle = document.getElementById("heroBottle");
+    var bottleFloat = document.getElementById("bottleFloat");
+    var heroRing = document.getElementById("heroRing");
+    var heroSpark = document.getElementById("heroSpark");
+    var cursorGlow = document.getElementById("cursorGlow");
+
+    var introTl = gsap.timeline({ delay: 0.15, defaults: { ease: "power3.out" } });
+    introTl
+      .from(".hero__bg", { scale: 1.12, duration: 1.4 }, 0)
+      .from(".hero__veil", { opacity: 0, duration: 0.8 }, 0)
+      .from(heroChars, {
+        yPercent: 120,
+        rotateX: -45,
+        opacity: 0,
+        duration: 0.85,
+        stagger: { each: 0.02, from: "start" }
+      }, 0.15)
+      .from(".hero__sub", { y: 28, opacity: 0, duration: 0.7 }, 0.45)
+      .from(".hero__cta", { y: 20, opacity: 0, duration: 0.55 }, 0.55)
+      .from(".hero__eyebrow span", { y: "100%", duration: 0.6, ease: "power4.out" }, 0.2)
+      .from(bottleFloat, { y: 120, scale: 0.86, opacity: 0, duration: 1.1, ease: "power4.out" }, 0.25)
+      .from(bottle, { rotation: 6, duration: 1.1, ease: "power4.out" }, 0.25)
+      .from(heroRing, { scale: 0.6, opacity: 0, duration: 0.9, ease: "power3.out" }, 0.35);
+
+    if (!prefersReduced) {
+      gsap.to(bottleFloat, {
+        y: "+=14",
+        duration: 2.8,
+        repeat: -1,
+        yoyo: true,
+        ease: "sine.inOut"
+      });
+      gsap.to(heroRing, {
+        rotation: 360,
+        duration: 48,
+        repeat: -1,
+        ease: "none"
+      });
+    }
+
+    /* ——— Cursor glow ——— */
+    var xTo = gsap.quickTo(cursorGlow, "x", { duration: 0.65, ease: "power3" });
+    var yTo = gsap.quickTo(cursorGlow, "y", { duration: 0.65, ease: "power3" });
+    var bxTo = gsap.quickTo(bottle, "x", { duration: 0.55, ease: "power3" });
+    var byTo = gsap.quickTo(bottle, "y", { duration: 0.55, ease: "power3" });
+
+    window.addEventListener("mousemove", function (e) {
+      xTo(e.clientX);
+      yTo(e.clientY);
+      gsap.to(cursorGlow, { opacity: 0.9, duration: 0.25, overwrite: "auto" });
+      var cx = window.innerWidth / 2;
+      var cy = window.innerHeight / 2;
+      var dx = (e.clientX - cx) / cx;
+      var dy = (e.clientY - cy) / cy;
+      bxTo(dx * 18);
+      byTo(dy * 10);
+    });
+
+    window.addEventListener("mouseleave", function () {
+      gsap.to(cursorGlow, { opacity: 0, duration: 0.4 });
+      bxTo(0);
+      byTo(0);
+    });
+
+    /* Spark near bottle */
+    function placeSpark() {
+      var rect = bottle.getBoundingClientRect();
+      gsap.set(heroSpark, {
+        left: rect.right - 24,
+        top: rect.top + rect.height * 0.35,
+        opacity: 1,
+        x: 0,
+        y: 0
+      });
+    }
+    window.addEventListener("load", function () {
+      placeSpark();
+      if (!prefersReduced) {
+        gsap.to(heroSpark, { opacity: 0.15, yoyo: true, repeat: -1, duration: 1.2, ease: "sine.inOut" });
+      }
+    });
+    window.addEventListener("resize", placeSpark);
+
+    /* ——— Parallax hero bg ——— */
+    if (!prefersReduced) {
+      gsap.to(".hero__bg", {
+        yPercent: 12,
+        ease: "none",
+        scrollTrigger: {
+          trigger: ".hero",
+          start: "top top",
+          end: "bottom top",
+          scrub: true
+        }
+      });
+    }
+
+    /* ——— Marquee ——— */
+    function initMarquee() {
+      if (prefersReduced) return;
+      var track = document.getElementById("marqueeTrack");
+      var totalWidth = track.scrollWidth / 2;
+      if (totalWidth <= 0) return;
+      gsap.to(track, {
+        x: -totalWidth,
+        duration: 22,
+        ease: "none",
+        repeat: -1
+      });
+    }
+    window.addEventListener("load", function () {
+      initMarquee();
+      ScrollTrigger.refresh();
+    });
+
+    /* ——— Zero section ——— */
+    var zeroShine = document.getElementById("zeroShine");
+    gsap.set("#zeroCopy > *", { opacity: 0, y: 36 });
+
+    ScrollTrigger.create({
+      trigger: "#producto",
+      start: "top 75%",
+      once: true,
+      onEnter: function () {
+        gsap.to("#zeroCopy > *", {
+          opacity: 1,
+          y: 0,
+          duration: 0.75,
+          stagger: 0.1,
+          ease: "power3.out"
+        });
+        gsap.to(zeroShine, {
+          x: "160%",
+          duration: 1.4,
+          ease: "power2.inOut"
+        });
+
+        var o = { a: 0, b: 0, c: 0 };
+        gsap.to(o, {
+          a: 130,
+          b: 200,
+          c: 100,
+          duration: 2.2,
+          ease: "power2.out",
+          onUpdate: function () {
+            document.getElementById("stat1").textContent = Math.round(o.a);
+            document.getElementById("stat2").textContent = Math.round(o.b);
+            document.getElementById("stat3").textContent = Math.round(o.c);
+          }
+        });
+      }
+    });
+
+    gsap.from("#zeroVisual img", {
+      scale: 1.12,
+      opacity: 0.85,
+      duration: 1.2,
+      ease: "power3.out",
+      scrollTrigger: {
+        trigger: "#zeroVisual",
+        start: "top 80%",
+        toggleActions: "play none none reverse"
+      }
+    });
+
+    /* ——— Cards ——— */
+    gsap.utils.toArray("[data-card]").forEach(function (card, i) {
+      gsap.from(card, {
+        y: 50,
+        opacity: 0,
+        duration: 0.75,
+        delay: i * 0.08,
+        ease: "power3.out",
+        scrollTrigger: {
+          trigger: card,
+          start: "top 88%",
+          toggleActions: "play none none reverse"
+        }
+      });
+      card.addEventListener("mousemove", function (e) {
+        var r = card.getBoundingClientRect();
+        card.style.setProperty("--mx", (e.clientX - r.left) / r.width * 100 + "%");
+        card.style.setProperty("--my", (e.clientY - r.top) / r.height * 100 + "%");
+      });
+    });
+
+    /* ——— CTA band ——— */
+    gsap.from(".cta-band", {
+      y: 40,
+      opacity: 0,
+      duration: 0.9,
+      ease: "power3.out",
+      scrollTrigger: {
+        trigger: ".cta-band",
+        start: "top 85%"
+      }
+    });
+
+    if (!prefersReduced) {
+      gsap.to(".cta-band__glow", {
+        rotate: 8,
+        scale: 1.05,
+        duration: 6,
+        repeat: -1,
+        yoyo: true,
+        ease: "sine.inOut"
+      });
+    }
+
+    document.getElementById("ctaPulse").addEventListener("click", function () {
+      gsap.timeline()
+        .to(".cta-band", { scale: 0.985, duration: 0.12, ease: "power2.in" })
+        .to(".cta-band", { scale: 1, duration: 0.35, ease: "elastic.out(1, 0.5)" });
+    });
+
+    document.getElementById("year").textContent = new Date().getFullYear();
+
+    /* Smooth scroll for in-page anchors (nav + CTAs) */
+    document.querySelectorAll('a[href^="#"]').forEach(function (link) {
+      var id = link.getAttribute("href");
+      if (id === "#") return;
+      var target = document.querySelector(id);
+      if (!target) return;
+      link.addEventListener("click", function (e) {
+        e.preventDefault();
+        gsap.to(window, { duration: 1, scrollTo: { y: target, offsetY: 72 }, ease: "power3.inOut" });
+      });
+    });
+  </script>
